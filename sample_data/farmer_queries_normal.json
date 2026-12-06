@@ -1,0 +1,37 @@
+[
+  {
+    "query_id": "Q-NORM-01",
+    "raw_query": "先育三三五早熟耐密",
+    "province": "吉林",
+    "thermal_zone": "NORTHEAST_COLD",
+    "expected_canonical": "先玉335"
+  },
+  {
+    "query_id": "Q-NORM-02",
+    "raw_query": "郑丹九五八抗倒稳产",
+    "province": "河南",
+    "thermal_zone": "HUANGHUAI_SUMMER",
+    "expected_canonical": "郑单958"
+  },
+  {
+    "query_id": "Q-NORM-03",
+    "raw_query": "晶两优华站中稻抗瘟",
+    "province": "湖南",
+    "thermal_zone": "YANGTZE_DOUBLE",
+    "expected_canonical": "晶两优华占"
+  },
+  {
+    "query_id": "Q-NORM-04",
+    "raw_query": "小德美亚极早熟机收",
+    "province": "黑龙江",
+    "thermal_zone": "NORTHEAST_COLD",
+    "expected_canonical": "德美亚1号"
+  },
+  {
+    "query_id": "Q-NORM-05",
+    "raw_query": "老济麦二二抗寒高产",
+    "province": "山东",
+    "thermal_zone": "HUANGHUAI_SUMMER",
+    "expected_canonical": "济麦22"
+  }
+]

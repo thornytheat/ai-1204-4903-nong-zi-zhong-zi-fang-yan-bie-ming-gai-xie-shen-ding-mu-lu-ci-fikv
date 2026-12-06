@@ -1,0 +1,55 @@
+{
+  "policy_version": "2026.03",
+  "temperature_scaling": {
+    "default_temperature": 1.35,
+    "min_calibrated_confidence": 0.48,
+    "max_predictive_entropy": 1.25,
+    "max_gdd_mismatch_c": 420.0
+  },
+  "beam_search": {
+    "beam_width": 4,
+    "max_expansions": 5,
+    "length_penalty_alpha": 0.72,
+    "no_repeat_ngram_size": 2,
+    "cache_capacity": 256
+  },
+  "shield_priority": {
+    "REVOKED_NATIONAL": 100,
+    "PROVINCIAL_BAN": 80,
+    "THERMAL_ZONE_OUT_OF_BOUNDS": 60,
+    "TRIAL_ONLY_WARNING": 30,
+    "APPROVED_ALLOW": 10
+  },
+  "thermal_zones": {
+    "NORTHEAST_COLD": {
+      "label": "东北早熟冷凉春播区",
+      "provinces": ["黑龙江", "吉林", "辽宁", "内蒙古"],
+      "gdd_range_c": [2100, 2750]
+    },
+    "HUANGHUAI_SUMMER": {
+      "label": "黄淮海夏播麦玉轮作区",
+      "provinces": ["河南", "山东", "河北", "安徽", "江苏"],
+      "gdd_range_c": [2500, 3100]
+    },
+    "SOUTHWEST_MOUNTAIN": {
+      "label": "西南山地春播区",
+      "provinces": ["四川", "重庆", "贵州", "云南"],
+      "gdd_range_c": [2600, 3300]
+    },
+    "YANGTZE_DOUBLE": {
+      "label": "长江中下游稻作区",
+      "provinces": ["湖北", "湖南", "江西", "浙江", "安徽", "江苏"],
+      "gdd_range_c": [3100, 3850]
+    },
+    "NORTHWEST_IRRIGATED": {
+      "label": "西北灌溉春播区",
+      "provinces": ["甘肃", "新疆", "宁夏", "陕西"],
+      "gdd_range_c": [2400, 2950]
+    },
+    "SOUTH_TROPICAL": {
+      "label": "华南热带晚熟双季区",
+      "provinces": ["海南", "广东", "广西"],
+      "gdd_range_c": [4100, 4900]
+    }
+  }
+}

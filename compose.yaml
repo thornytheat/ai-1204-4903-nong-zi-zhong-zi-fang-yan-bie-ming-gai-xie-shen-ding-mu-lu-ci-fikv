@@ -1,0 +1,20 @@
+services:
+  agri-seed-query:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agri-seed-query-4903
+    ports:
+      - "${AGRI_SEED_HOST_PORT:-18203}:8000"
+    environment:
+      PYTHONPATH: /app/src
+      AGRI_SEED_DB_PATH: /app/data/agri_seed_query.sqlite3
+      AGRI_SEED_POLICY_PATH: /app/configs/seed_catalog_policy.json
+      AGRI_SEED_DEFAULT_CATALOG: /app/sample_data/approval_catalog_v1.json
+      AGRI_SEED_BAN_SCHEDULE: /app/sample_data/regional_ban_schedule.json
+    volumes:
+      - agri_seed_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  agri_seed_data:

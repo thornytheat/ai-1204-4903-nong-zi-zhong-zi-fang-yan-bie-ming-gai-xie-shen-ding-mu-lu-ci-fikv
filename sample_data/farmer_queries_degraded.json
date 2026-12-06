@@ -1,0 +1,44 @@
+[
+  {
+    "query_id": "Q-DEG-01-UNICODE",
+    "scenario": "全角数字与零宽字符混杂错别字",
+    "raw_query": "　先育\u200b３３５－耐密高产　",
+    "province": "吉林",
+    "thermal_zone": "NORTHEAST_COLD"
+  },
+  {
+    "query_id": "Q-DEG-02-PROV-BAN",
+    "scenario": "v2目录省级高湿区禁推与低优先级放行冲突",
+    "raw_query": "大棒335 耐密",
+    "province": "河南",
+    "thermal_zone": "HUANGHUAI_SUMMER"
+  },
+  {
+    "query_id": "Q-DEG-03-REVOKED",
+    "scenario": "国家撤销审定品种强拦截",
+    "raw_query": "老农大108 玉米种",
+    "province": "河南",
+    "thermal_zone": "HUANGHUAI_SUMMER"
+  },
+  {
+    "query_id": "Q-DEG-04-CROSS-ZONE-OOD",
+    "scenario": "跨积温带明显失配触发OOD拒识",
+    "raw_query": "海南晚占 香稻",
+    "province": "黑龙江",
+    "thermal_zone": "NORTHEAST_COLD"
+  },
+  {
+    "query_id": "Q-DEG-05-UNKNOWN-SLANG",
+    "scenario": "未知农资黑话导致空命中安全降级",
+    "raw_query": "太空霸王龙九号神仙玉米",
+    "province": "山东",
+    "thermal_zone": "HUANGHUAI_SUMMER"
+  },
+  {
+    "query_id": "Q-DEG-06-CYCLIC-LINEAGE",
+    "scenario": "亲本替代链有向环检测验证",
+    "raw_query": "环测玉A 替代品",
+    "province": "吉林",
+    "thermal_zone": "NORTHEAST_COLD"
+  }
+]

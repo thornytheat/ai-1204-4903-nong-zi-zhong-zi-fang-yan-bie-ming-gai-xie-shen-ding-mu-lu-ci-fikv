@@ -1,0 +1,60 @@
+{
+  "schedule_id": "BAN-2026-03",
+  "rules": [
+    {
+      "rule_id": "R-REV-108",
+      "edition_scope": ["NAT-2025-Q4", "NAT-2026-Q1"],
+      "approval_code": "旧审玉1999003",
+      "canonical_name": "农大108",
+      "rule_type": "REVOKED_NATIONAL",
+      "priority": 100,
+      "provinces": ["*"],
+      "zones": ["*"],
+      "reason": "农业农村部公告撤销审定，停止全国市场推广"
+    },
+    {
+      "rule_id": "R-PROV-335-HN",
+      "edition_scope": ["NAT-2026-Q1"],
+      "approval_code": "国审玉2004017",
+      "canonical_name": "先玉335",
+      "rule_type": "PROVINCIAL_BAN",
+      "priority": 80,
+      "provinces": ["河南", "安徽"],
+      "zones": ["HUANGHUAI_SUMMER"],
+      "reason": "南方锈病与茎腐病高发预警，2026版目录在黄淮海高湿区暂停主推"
+    },
+    {
+      "rule_id": "R-PROV-605-AH",
+      "edition_scope": ["NAT-2025-Q4", "NAT-2026-Q1"],
+      "approval_code": "国审玉2010009",
+      "canonical_name": "登海605",
+      "rule_type": "PROVINCIAL_BAN",
+      "priority": 80,
+      "provinces": ["安徽"],
+      "zones": ["HUANGHUAI_SUMMER"],
+      "reason": "皖北青枯病重发区限制推广，需改换抗茎腐品种"
+    },
+    {
+      "rule_id": "R-TRIAL-968-SD",
+      "edition_scope": ["NAT-2025-Q4", "NAT-2026-Q1"],
+      "approval_code": "国审玉2008025",
+      "canonical_name": "京科968",
+      "rule_type": "TRIAL_ONLY_WARNING",
+      "priority": 30,
+      "provinces": ["山东"],
+      "zones": ["HUANGHUAI_SUMMER"],
+      "reason": "仅限完成引种备案地块小面积试种，不可大田直推"
+    },
+    {
+      "rule_id": "R-ALLOW-335-DEFAULT",
+      "edition_scope": ["NAT-2025-Q4", "NAT-2026-Q1"],
+      "approval_code": "国审玉2004017",
+      "canonical_name": "先玉335",
+      "rule_type": "APPROVED_ALLOW",
+      "priority": 10,
+      "provinces": ["吉林", "辽宁", "河南", "甘肃"],
+      "zones": ["NORTHEAST_COLD", "HUANGHUAI_SUMMER", "NORTHWEST_IRRIGATED"],
+      "reason": "常规审定放行基础规则（低于禁推与撤销优先级）"
+    }
+  ]
+}
