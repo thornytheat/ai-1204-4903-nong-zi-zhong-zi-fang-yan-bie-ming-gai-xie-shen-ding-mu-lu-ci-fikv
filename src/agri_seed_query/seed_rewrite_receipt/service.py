@@ -70,6 +70,12 @@ class SeedRewriteReceiptService:
         if shield.warning_verdicts:
             tags.append("trial_warning")
 
+        # 回执溯源：记录本单裁决使用的运行期禁推口径修订号，
+        # 使突发禁推令后的回执可明确对应最新管控口径。
+        policy_revision = int(getattr(shield, "policy_revision", 0) or 0)
+        if policy_revision > 0:
+            tags.append(f"ban_policy_rev:{policy_revision}")
+
         created_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         receipt_id = make_receipt_id(
             query_id=query_id,

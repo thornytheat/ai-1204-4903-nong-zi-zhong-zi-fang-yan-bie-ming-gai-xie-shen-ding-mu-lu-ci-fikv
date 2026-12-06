@@ -36,11 +36,18 @@
 | 规则优先级冲突仲裁 | 同一品种同时命中低优先级放行与高优先级省级禁推/撤销审定时 | 按规则列表顺序覆盖会导致违规漏放；改为显式数值优先级降序裁决（撤销 100 > 省禁 80 > 跨区 60 > 试种 30 > 放行 10） | `src/agri_seed_query/banned_seed_shield/withdrawal_guard.py:193` | `tests/test_banned_seed_shield.py::TestBannedSeedShield::test_explicit_priority_ban_overrides_allow_regardless_of_order` |
 | 空集与零正样本安全评测 | 原始查询无命中或全部候选被阻断拦截后合法候选集为空 | 评测指标若直接除以候选数会触发 `ZeroDivisionError`；安全返回 `empty_hit=True`、有限 `0.0` 指标与降级模式标签 | `src/agri_seed_query/banned_seed_shield/withdrawal_guard.py:60` | `tests/test_banned_seed_shield.py::TestBannedSeedShield::test_empty_hit_and_all_blocked_safe_metrics_no_zero_division` |
 | 束搜索预算与合法序列约束 | 束搜索仅累加负对数概率会导致短残缺改写系统性霸榜并输出重复词片 | 引入 Wu 长度惩罚归一化 `raw / ((5 + L) / 6)^alpha` 与 no-repeat n-gram 阻塞 | `src/agri_seed_query/agronomy_query_expander/beam_rewriter.py:27` | `tests/test_agronomy_query_expander.py::TestAgronomyQueryExpander::test_length_penalty_normalization_and_ngram_blocking` |
+| 突发禁推令的口径即时生效与回执溯源 | 区域临时发布省级禁推时，重启加载清单会中断早高峰服务；回执若只记结果不记口径版本则无法审计“最新管控口径” | `BanPolicyRegistry` 线程安全热更新（增/改/撤/整单替换），单调 `revision` + 规则集 SHA-256 指纹，SQLite `ban_policy_rules/events` 持久化；M5 每次裁决重读规则，`ShieldAssessment` 与凭证写入 `policy_revision`、`policy_fingerprint`、`ban_policy_rev:<n>` 标签 | `src/agri_seed_query/banned_seed_shield/policy_registry.py:60` | `tests/test_ban_control_hot_update.py::TestRuntimeHotBanAndCanaryIsolation::test_add_v2_scoped_ban_changes_only_canary_and_receipt_tracks_policy` |
+| 缓存失效范围裁定（全量 vs 仅主品种的两难） | 规则更新后全量清空改写缓存最安全但拖慢早高峰；只清主品种（审定号/标准名）扩写又会漏掉“大棒335/老先玉/先玉三三五”等方言别名入口的旧缓存 | `CacheScopeAdjudicator` 以规则 `edition_scope` 划版本边界，在快照别名图上 BFS 求主品种方言等价闭包，按版本+上下文+`allowed_codes` 交集+别名词面四通道定向清退并产出 `CacheInvalidationReport`（清退/保留条数）；品种不可解析或 `mode=full` 时降级全量兜底 | `src/agri_seed_query/agronomy_query_expander/cache_scope.py:150` | `tests/test_ban_control_hot_update.py::TestCacheScopeAdjudication::test_targeted_eviction_clears_alias_entries_but_preserves_others` |
+| 灰度期新禁推的版本隔离 | 灰度切流期间新增禁推若对全版本生效，会误伤仍由旧主版本服务的查单与历史凭证 | 规则匹配（`_rule_matches_context` 的 `edition_scope`）与缓存失效范围双重以声明版本为界；M6 缓存键追加 `edition_id` 形成命名空间；旧凭证可 `reassess` 钉住原版本重算 | `src/agri_seed_query/agronomy_query_expander/service.py:57` | `tests/test_ban_control_hot_update.py::TestBanControlHttpAndCli::test_reassess_old_receipt_pinned_to_its_edition` |
+| 坏目录切流自动隔离与恢复 | 结构残缺（缺审定号、空品种、类型错误）或指纹篡改的目录一旦激活会让全链路改写失败 | 激活前三级校验（指纹 → `validate_catalog_payload` → 强类型快照）；`safe_activate_catalog` 失败时候选置 `QUARANTINED`、写 `QUARANTINE` 审计、清其缓存并回滚上一版有效主目录，改写不中断 | `src/agri_seed_query/approval_catalog_ver/catalog_validator.py:31` | `tests/test_ban_control_hot_update.py::TestCatalogValidationFailover::test_bad_schema_file_quarantined_and_previous_edition_restored` |
 
 ## 4. 核心不变式与一致性约束
 
 - **版本与缓存一致性**：每次策略、词典、特征契约或权限配置发生发布或回滚，均生成确定性配置指纹并同步失效关联子系统缓存。
-- **并发写原子性**：所有状态切换均在 SQLite WAL 事务内执行版本校验与原子落盘，过期提交直接拒绝并保留错误码。
+- **管控口径热一致**：禁推规则增/改/撤在进程内即时生效，裁决与凭证携带单调修订号和口径指纹；缓存失效范围必须覆盖规则声明版本内主品种的全部方言别名等价闭包，无法可靠裁定时一律保守全量失效。
+- **灰度版本隔离**：管控规则与改写缓存均按 `edition_id` / `edition_scope` 隔离，灰度新增口径不得改变旧主版本查单结果；历史凭证重放钉住其声明版本。
+- **故障隔离与可恢复**：目录校验失败的候选版本必须 `QUARANTINED` 且不进入生效槽位，系统自动恢复上一版有效目录并继续服务。
+- **并发写原子性**：所有状态切换均在 SQLite WAL 事务内执行版本校验与原子落盘，过期提交直接拒绝并保留错误码；运行期注册表与缓存使用可重入锁保证线程安全。
 - **数值与边界稳定性**：概率归一化、方差归约与空集指标计算均经过极端值保护，确保无 `NaN` / `Inf` 或除零异常。
 
 ## 5. 运行边界与非目标范围

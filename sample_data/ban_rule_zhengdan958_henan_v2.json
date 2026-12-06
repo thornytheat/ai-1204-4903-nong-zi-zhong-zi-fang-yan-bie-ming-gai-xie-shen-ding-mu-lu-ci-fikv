@@ -1,0 +1,11 @@
+{
+  "rule_id": "R-HOT-PROV-958-HN-V2",
+  "edition_scope": ["NAT-2026-Q1"],
+  "approval_code": "国审玉2000009",
+  "canonical_name": "郑单958",
+  "rule_type": "PROVINCIAL_BAN",
+  "priority": 80,
+  "provinces": ["河南"],
+  "zones": ["HUANGHUAI_SUMMER"],
+  "reason": "运行期突发：河南黄淮海夏播区玉米病害预警，仅对灰度声明版本 NAT-2026-Q1 生效，旧版 NAT-2025-Q4 查单不受影响"
+}

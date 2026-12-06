@@ -35,26 +35,34 @@ RULE_TYPE_TO_ACTION: dict[str, ShieldAction] = {
 }
 
 
+def parse_ban_rule(raw: dict[str, Any]) -> BanRuleRecord:
+    """将单条区域禁推规则 JSON 解析为不可变规则记录（运行期热更新复用）。"""
+    rule_type = str(raw["rule_type"]).strip().upper()
+    default_prio = DEFAULT_PRIORITY_WEIGHTS.get(rule_type, 10)
+    return BanRuleRecord(
+        rule_id=str(raw["rule_id"]).strip(),
+        edition_scope=tuple(str(e).strip() for e in raw.get("edition_scope", ("*",))),
+        approval_code=str(raw["approval_code"]).strip(),
+        canonical_name=str(raw["canonical_name"]).strip(),
+        rule_type=rule_type,
+        priority=int(raw.get("priority", default_prio)),
+        provinces=tuple(str(p).strip() for p in raw.get("provinces", ("*",))),
+        zones=tuple(str(z).strip() for z in raw.get("zones", ("*",))),
+        reason=str(raw.get("reason", "")).strip(),
+    )
+
+
 def parse_ban_rules(schedule_payload: dict[str, Any]) -> tuple[BanRuleRecord, ...]:
     """将区域禁推清单 JSON 解析为不可变规则元组。"""
     records: list[BanRuleRecord] = []
     for raw in schedule_payload.get("rules", []):
-        rule_type = str(raw["rule_type"]).strip().upper()
-        default_prio = DEFAULT_PRIORITY_WEIGHTS.get(rule_type, 10)
-        records.append(
-            BanRuleRecord(
-                rule_id=str(raw["rule_id"]).strip(),
-                edition_scope=tuple(str(e).strip() for e in raw.get("edition_scope", ("*",))),
-                approval_code=str(raw["approval_code"]).strip(),
-                canonical_name=str(raw["canonical_name"]).strip(),
-                rule_type=rule_type,
-                priority=int(raw.get("priority", default_prio)),
-                provinces=tuple(str(p).strip() for p in raw.get("provinces", ("*",))),
-                zones=tuple(str(z).strip() for z in raw.get("zones", ("*",))),
-                reason=str(raw.get("reason", "")).strip(),
-            )
-        )
+        records.append(parse_ban_rule(raw))
     return tuple(records)
+
+
+def rule_edition_in_scope(rule: BanRuleRecord, edition_id: str) -> bool:
+    """判断规则的声明目录版本范围是否覆盖指定版本（``*`` 表示全版本）。"""
+    return "*" in rule.edition_scope or edition_id in rule.edition_scope
 
 
 def evaluate_empty_safe_metrics(

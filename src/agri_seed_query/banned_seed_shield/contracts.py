@@ -92,6 +92,10 @@ class ShieldAssessment:
     all_verdicts: tuple[VarietyShieldVerdict, ...]
     eval_metrics: EmptySafeEvalMetrics
     advisory_message: str = ""
+    # 本次裁决所使用的运行期禁推口径版本（热更新修订号与确定性指纹），
+    # 使方言改写回执可回溯到“最新管控口径”。
+    policy_revision: int = 0
+    policy_fingerprint: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -104,4 +108,6 @@ class ShieldAssessment:
             "all_verdicts": [v.to_dict() for v in self.all_verdicts],
             "eval_metrics": self.eval_metrics.to_dict(),
             "advisory_message": self.advisory_message,
+            "policy_revision": self.policy_revision,
+            "policy_fingerprint": self.policy_fingerprint,
         }

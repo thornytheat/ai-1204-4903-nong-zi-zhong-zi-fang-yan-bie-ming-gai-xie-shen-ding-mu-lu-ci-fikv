@@ -147,6 +147,25 @@ class CatalogSQLiteStore:
 
                 CREATE INDEX IF NOT EXISTS idx_receipts_status_province
                     ON seed_rewrite_receipts (verdict_status, province);
+
+                CREATE TABLE IF NOT EXISTS ban_policy_rules (
+                    rule_id TEXT PRIMARY KEY,
+                    rule_json TEXT NOT NULL,
+                    revision INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS ban_policy_events (
+                    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    revision INTEGER NOT NULL,
+                    change_type TEXT NOT NULL,
+                    rule_id TEXT,
+                    detail TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_ban_policy_events_rev
+                    ON ban_policy_events (revision, event_id);
                 """
             )
 

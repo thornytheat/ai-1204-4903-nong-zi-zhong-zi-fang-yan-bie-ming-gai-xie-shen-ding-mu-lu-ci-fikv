@@ -11,13 +11,15 @@ from agri_seed_query.core import CatalogSQLiteStore
 from .contracts import (
     CatalogEditionSnapshot,
     EditionActivationReceipt,
+    FingerprintMismatchError,
     FingerprintVerificationReport,
 )
+from .catalog_validator import CatalogValidationError, validate_catalog_payload
 from .edition_registry import CatalogEditionRegistry, compute_catalog_fingerprint
 
 
 class ApprovalCatalogService:
-    """对外提供审定目录发布、灰度/全量激活、回滚与指纹核验服务。"""
+    """对外提供审定目录发布、灰度/全量激活、回滚、指纹核验与上线前校验服务。"""
 
     def __init__(self, store: CatalogSQLiteStore) -> None:
         self._store = store
@@ -73,6 +75,34 @@ class ApprovalCatalogService:
     def verify_fingerprint(self, edition_id: str) -> FingerprintVerificationReport:
         """校验 SQLite 中持久化的审定目录载荷是否与 SHA-256 指纹一致。"""
         return self._registry.verify_edition_fingerprint(edition_id)
+
+    def validate_edition(self, edition_id: str) -> CatalogEditionSnapshot:
+        """激活前完整校验：指纹完整性 + 结构业务规则 + 强类型快照构建。
+
+        任一环节失败抛出 ``FingerprintMismatchError`` 或
+        :class:`CatalogValidationError`，调用方据此隔离候选并回退上一版。
+        """
+        report = self._registry.verify_edition_fingerprint(edition_id)
+        if not report.valid:
+            raise FingerprintMismatchError(
+                edition_id,
+                report.expected_fingerprint,
+                report.computed_fingerprint,
+            )
+        payload = self._registry.load_payload(edition_id)
+        errors = validate_catalog_payload(payload)
+        if errors:
+            raise CatalogValidationError(edition_id, errors)
+        # 二次构建强类型快照，捕获字段类型/解析阶段的残余异常。
+        return self._registry.load_snapshot(edition_id)
+
+    def quarantine_edition(self, edition_id: str, reason: str = "") -> bool:
+        """将校验失败的候选版本隔离为 QUARANTINED 并记录审计事件。"""
+        return self._registry.quarantine_edition(edition_id, reason=reason)
+
+    def get_activation_slot(self) -> dict[str, Any] | None:
+        """读取当前生效槽位指针（用于故障时定位并恢复上一版有效目录）。"""
+        return self._registry.get_activation_slot()
 
     def list_editions(self) -> list[dict[str, Any]]:
         """列出所有审定目录版本元数据。"""

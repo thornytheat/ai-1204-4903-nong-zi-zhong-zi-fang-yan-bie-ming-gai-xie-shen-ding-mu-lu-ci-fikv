@@ -1,0 +1,34 @@
+{
+  "edition_id": "NAT-BAD-SCHEMA",
+  "issuer": "测试用坏目录（结构校验失败样例）",
+  "effective_date": "2026-12-06",
+  "varieties": [
+    {
+      "approval_code": "国审玉2000009",
+      "canonical_name": "郑单958",
+      "crop": "玉米",
+      "approval_level": "NATIONAL",
+      "maturity_days": 96,
+      "maturity_tag": "中早熟",
+      "gdd_required_c": 2580.0,
+      "approved_zones": ["HUANGHUAI_SUMMER"],
+      "approved_provinces": ["河南"],
+      "traits": ["耐密", "抗倒"],
+      "aliases": ["郑单九五八", "ZD958"],
+      "status": "ACTIVE"
+    },
+    {
+      "canonical_name": "缺失审定号的脏品种",
+      "crop": "玉米",
+      "maturity_days": "一百二十",
+      "approved_zones": [],
+      "aliases": []
+    }
+  ],
+  "alias_links": [
+    ["郑单九五八", "郑单958"]
+  ],
+  "replacement_edges": [
+    ["国审玉2000009", "国审玉2000009"]
+  ]
+}

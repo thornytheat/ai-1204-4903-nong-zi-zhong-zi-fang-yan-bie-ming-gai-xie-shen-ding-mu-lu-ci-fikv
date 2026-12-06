@@ -12,9 +12,10 @@
   2. `crop_variety_equivalents`：审定品种别名等价类并查集合并与亲本替代链有向环检测。
   3. `approval_catalog_ver`：国家级/省级审定目录版本发布、灰度切流、回滚与 SHA-256 配置指纹校验。
   4. `climate_zone_router`：积温带适宜性路由、温度缩放概率校准与未知/跨带 OOD 拒识。
-  5. `banned_seed_shield`：退市撤销/省级禁推/跨种植区显式优先级阻断与空命中安全评测。
-  6. `agronomy_query_expander`：长度惩罚归一化束搜索、n-gram 去重阻塞与目录版本变更缓存失效。
-  7. `seed_rewrite_receipt`：改写方案与禁推阻断凭证 SQLite WAL 台账落盘、原子 JSON 导出与审计检索。
+  5. `banned_seed_shield`：退市撤销/省级禁推/跨种植区显式优先级阻断与空命中安全评测；运行期禁推口径热更新注册表（增/改/撤即时生效、修订指纹、SQLite 事件审计）。
+  6. `agronomy_query_expander`：长度惩罚归一化束搜索、n-gram 去重阻塞与目录版本变更缓存失效；禁推变更驱动的**失效范围裁定**——按声明目录版本 + 方言别名等价闭包定向清退（主品种与“大棒335/老先玉/先玉三三五”等别名入口一网打尽），无关缓存保留，范围不可裁定则全量兜底。
+  7. `seed_rewrite_receipt`：改写方案与禁推阻断凭证 SQLite WAL 台账落盘、原子 JSON 导出与审计检索，凭证加盖禁推口径修订号。
+  8. 目录上线三级校验（SHA-256 指纹 + 结构规则 + 强类型解析），校验失败自动隔离候选版本并回滚上一版有效目录继续改写；灰度期间新增禁推严格限定声明版本，旧版查单与旧凭证重放不受误伤。
 
 ## 快速运行
 
@@ -35,7 +36,23 @@ PYTHONPATH=src python3 -m agri_seed_query.cli rewrite --query "先育三三五�
 
 # 查询台账凭证
 PYTHONPATH=src python3 -m agri_seed_query.cli receipts --limit 10
+
+# 区域突发禁推令：运行期新增一条仅作用于灰度版本 NAT-2026-Q1 的河南郑单958禁推
+# （输出同时返回缓存失效范围裁定：版本边界、别名闭包、清退/保留条数）
+PYTHONPATH=src python3 -m agri_seed_query.cli ban-add \
+  --rule-file sample_data/ban_rule_zhengdan958_henan_v2.json
+
+# 查看当前管控口径、变更事件与最近裁定报告；撤销规则即时恢复改写
+PYTHONPATH=src python3 -m agri_seed_query.cli ban-list
+PYTHONPATH=src python3 -m agri_seed_query.cli ban-revoke --rule-id R-HOT-PROV-958-HN-V2
+PYTHONPATH=src python3 -m agri_seed_query.cli ban-reload
+
+# 坏目录演练：结构/指纹校验失败 -> 自动隔离 NAT-BAD-SCHEMA 并恢复上一版有效目录
+PYTHONPATH=src python3 -m agri_seed_query.cli safe-activate \
+  --catalog sample_data/approval_catalog_bad_schema.json
 ```
+
+HTTP 侧对应 `GET /api/bans`、`POST /api/bans/rules`、`POST /api/bans/revoke`、`DELETE /api/bans/rules/<rule_id>`、`POST /api/bans/reload`、`POST /api/editions/safe-activate` 与 `POST /api/receipts/<receipt_id>/reassess`（钉住凭证原目录版本重算），完整契约见 [docs/SPEC.md](docs/SPEC.md)。
 
 ### HTTP 服务 (ThreadingHTTPServer)
 

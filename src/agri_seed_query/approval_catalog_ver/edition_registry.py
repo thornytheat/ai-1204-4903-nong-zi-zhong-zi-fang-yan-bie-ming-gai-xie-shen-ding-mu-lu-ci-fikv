@@ -357,6 +357,53 @@ class CatalogEditionRegistry:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def get_activation_slot(self, slot_key: str = DEFAULT_SLOT_KEY) -> dict[str, Any] | None:
+        """读取当前单槽位生效指针（主版本/灰度版本/比例/指纹/序列）。"""
+        with self._store.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM catalog_activation_state WHERE slot_key = ?",
+                (slot_key,),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    def load_payload(self, edition_id: str) -> dict[str, Any]:
+        """读取已发布版本的原始 JSON 载荷（调用方负责先做指纹/结构校验）。"""
+        with self._store.connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM catalog_editions WHERE edition_id = ?",
+                (edition_id,),
+            ).fetchone()
+        if row is None:
+            raise KeyError(f"未找到审定目录版本：{edition_id}")
+        return json.loads(str(row["payload_json"]))
+
+    def quarantine_edition(self, edition_id: str, reason: str = "") -> bool:
+        """将校验失败/指纹失配的候选版本隔离为 QUARANTINED 并写审计事件。
+
+        返回是否确实更新了某个已存在版本。隔离只改候选版本状态，不动生效槽位，
+        从而保证上一版有效目录继续提供改写服务。
+        """
+        now = _utc_now_iso()
+        with self._store.connect() as conn:
+            existing = conn.execute(
+                "SELECT edition_id, state FROM catalog_editions WHERE edition_id = ?",
+                (edition_id,),
+            ).fetchone()
+            if existing is None:
+                return False
+            conn.execute(
+                "UPDATE catalog_editions SET state = ? WHERE edition_id = ?",
+                (EditionState.QUARANTINED.value, edition_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO catalog_audit_events (edition_id, action, fingerprint, detail, created_at)
+                VALUES (?, 'QUARANTINE', '', ?, ?)
+                """,
+                (edition_id, f"目录校验失败自动隔离：{reason or '未提供原因'}", now),
+            )
+        return True
+
     @staticmethod
     def _build_snapshot(
         payload: dict[str, Any],

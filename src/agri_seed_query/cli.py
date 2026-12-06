@@ -139,6 +139,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_act.add_argument("--edition-id", default=None, help="已发布的审定目录版本 ID")
     p_act.add_argument("--canary-ratio", type=float, default=1.0, help="灰度比例 (0, 1]")
 
+    p_safe = subparsers.add_parser(
+        "safe-activate", help="校验失败自动隔离候选目录并恢复上一版有效目录"
+    )
+    p_safe.add_argument("--catalog", default=None, help="审定目录 JSON 文件路径")
+    p_safe.add_argument("--edition-id", default=None, help="已发布的审定目录版本 ID")
+    p_safe.add_argument("--canary-ratio", type=float, default=1.0, help="灰度比例 (0, 1]")
+
+    subparsers.add_parser("ban-list", help="查看运行期禁推口径版本、规则与失效裁定记录")
+
+    p_ban_add = subparsers.add_parser("ban-add", help="运行期新增/更新一条禁推规则并裁定缓存失效范围")
+    p_ban_add.add_argument("--rule-json", default=None, help="单条规则的 JSON 字符串")
+    p_ban_add.add_argument("--rule-file", default=None, help="单条规则 JSON 文件路径")
+
+    p_ban_revoke = subparsers.add_parser("ban-revoke", help="运行期撤销一条禁推规则")
+    p_ban_revoke.add_argument("--rule-id", required=True, help="待撤销规则编号")
+
+    p_ban_reload = subparsers.add_parser("ban-reload", help="从禁推清单文件整单重载口径")
+    p_ban_reload.add_argument("--schedule", default=None, help="禁推清单 JSON 路径（默认取环境/样例）")
+
     p_rw = subparsers.add_parser("rewrite", help="执行单条农户方言查询改写")
     p_rw.add_argument("--query", required=True, help="农户原始方言搜索词")
     p_rw.add_argument("--province", required=True, help="所在省份")
@@ -169,6 +188,32 @@ def main(argv: list[str] | None = None) -> int:
             edition_id=args.edition_id,
             canary_ratio=args.canary_ratio,
         )
+    elif args.command == "safe-activate":
+        runtime = SeedQueryRuntime(db_path=args.db_path)
+        output = runtime.safe_activate_catalog(
+            catalog_path=args.catalog,
+            edition_id=args.edition_id,
+            canary_ratio=args.canary_ratio,
+        )
+    elif args.command == "ban-list":
+        runtime = SeedQueryRuntime(db_path=args.db_path)
+        output = runtime.ban_policy_snapshot()
+    elif args.command == "ban-add":
+        if args.rule_json:
+            rule_payload = json.loads(args.rule_json)
+        elif args.rule_file:
+            rule_payload = json.loads(Path(args.rule_file).read_text(encoding="utf-8"))
+        else:
+            parser.error("ban-add 需要 --rule-json 或 --rule-file")
+            return 2
+        runtime = SeedQueryRuntime(db_path=args.db_path)
+        output = runtime.upsert_ban_rule(rule_payload)
+    elif args.command == "ban-revoke":
+        runtime = SeedQueryRuntime(db_path=args.db_path)
+        output = runtime.revoke_ban_rule(args.rule_id)
+    elif args.command == "ban-reload":
+        runtime = SeedQueryRuntime(db_path=args.db_path)
+        output = runtime.reload_ban_schedule(schedule_path=args.schedule)
     elif args.command == "rewrite":
         runtime = SeedQueryRuntime(db_path=args.db_path)
         output = runtime.rewrite_query(
